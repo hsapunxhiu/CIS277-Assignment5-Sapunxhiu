@@ -4,22 +4,42 @@
 Hana Sapunxhiu
 
 ## Design
-Before coding or asking AI for an implementation, write an initial plan in your README. Describe how to turn a pair into two neighbor entries, what goes into the BFS queue, when you record a parent, and where the DFS call returns when a branch ends.
 
-Draw the campus graph below and predict the BFS path and DFS order from A. Trace the BFS queue after processing A, B, and C. For DFS, show the first call that finishes and the call that resumes. Label these predictions separately from your program’s actual results.
+### Initial Plan
+To turn a pair into two neighbor entries, each edge `{u, v}` is added in both directions by pushing `v` into `graph[u]` and `u` into `graph[v]`, then sorting and removing duplicates. This will be done using `buildGraph`. Unvisited `Vertex` IDs will go into the BFS queue using `shortestPathBFS` by checking each neighbor of the current vertex in ascending order and pushing newly discovered nodes to the back of `std::queue<Vertex>`. When a parent is recorded, `parent[neighbor] = current` is saved upon first discovery right as the neighbor is marked visited using the `parent` vector in `shortestPathBFS`. The DFS call returns to the previous caller (the parent vertex's recursive frame on the call stack) when a branch ends, resuming that parent's loop at its next unvisited neighbor inside `depthFirstOrder` (via `dfsHelper`).
 
-Buildings   A B C D E F
-IDs         0 1 2 3 4 5
-Walkways    A-B, A-C, B-D, C-E, D-E, E-F
+### Predictions & Traces
+**Campus Adjacency List (`A=0, B=1, C=2, D=3, E=4, F=5`):**
+* `A`: `[B, C]`
+* `B`: `[A, D]`
+* `C`: `[A, E]`
+* `D`: `[B, E]`
+* `E`: `[C, D, F]`
+* `F`: `[E]`
+
+### Predicted Outputs from `A`
+* **BFS Shortest Path (`A` to `F`):** `A -> C -> E -> F` (3 walkways)
+* **DFS Visit Order (from `A`):** `A, B, D, E, C, F`
+
+### BFS Queue Trace (Searching `A` to `F`)
+* **Start:** Enqueue `A`, mark `A` visited $\rightarrow$ Queue: `[A]`
+* **After processing `A`:** Pop `A`; enqueue `B`, `C` (`parent[B] = A`, `parent[C] = A`) $\rightarrow$ Queue: `[B, C]`
+* **After processing `B`:** Pop `B`; `A` is visited; enqueue `D` (`parent[D] = B`) $\rightarrow$ Queue: `[C, D]`
+* **After processing `C`:** Pop `C`; `A` is visited; enqueue `E` (`parent[E] = C`) $\rightarrow$ Queue: `[D, E]`
+
+### DFS Call Trace (Starting at `A`)
+* **Call path:** `dfs(A)` $\rightarrow$ `dfs(B)` $\rightarrow$ `dfs(D)` $\rightarrow$ `dfs(E)` $\rightarrow$ `dfs(C)`
+* **First call that finishes:** `dfs(C)` finishes first because both of its neighbors (`A` and `E`) are already visited.
+* **Call that resumes:** `dfs(E)` resumes right after `dfs(C)` returns, skips `D` (visited), and calls `dfs(F)`.
 
 ## How to Compile
-From the project root directory using `g++` (C++17 or newer):
-To compile the main program:  g++ -std=c++17 -Wall -Wextra TreeExplorer.cpp main.cpp -o tree_explorer;
-To compile the student test suite:  g++ -std=c++17 -Wall -Wextra TreeExplorer.cpp tests/student_tests.cpp -o run_tests;
+Using C++23
+To compile the campus demonstration (`campus_search`): g++ -std=c++23 -Wall -Wextra -pedantic main.cpp GraphSearch.cpp -o campus_search
+To compile the student test suite (`student_tests`): g++ -std=c++23 -Wall -Wextra -pedantic -I. tests/student_tests.cpp GraphSearch.cpp -o student_tests 
 
 ## How to Run
-To run the main program:  ./tree_explorer
-To run the student test suite:  ./run_tests
+To run the campus demonstration:  ./campus_search
+To run the student test suite:  ./student_tests
 
 ## Tests and Results
 
@@ -39,7 +59,7 @@ To run the student test suite:  ./run_tests
 | BFS shortest path selects `C` over `D` | `shortestPathBFS(originalCampus, A, F)` | `A -> C -> E -> F` (3 walkways; `D` excluded) | `A -> C -> E -> F` (3 walkways; `D` excluded) | Pass |
 | Graph immutability after searches | `originalCampus` after running BFS and DFS | Adjacency rows for `A` and `E` remain unmodified | Adjacency rows for `A` and `E` remain unmodified | Pass |
 
-### 3. Required Campus Demo Cases (`testRequiredCampusCases`)
+### 3. Demo Cases (`testRequiredCampusCases`)
 
 | Test Case | Input | Expected Result | Actual Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -52,7 +72,7 @@ To run the student test suite:  ./run_tests
 | Original campus, `A` to `A` (BFS) | `shortestPathBFS(original, A, A)` | `A` (`{0}`) | `A` (`{0}`) | Pass |
 | Original campus, `A` to `A` (DFS) | `depthFirstOrder(original, A)` | `A, B, D, E, C, F` (`{0, 1, 3, 4, 2, 5}`) | `A, B, D, E, C, F` (`{0, 1, 3, 4, 2, 5}`) | Pass |
 
-### 4. Original Changed-Input Case (`testChangedInputShortcutCase`)
+### 4. Changed-Input Case (`testChangedInputShortcutCase`)
 
 | Test Case | Input | Expected Result | Actual Result | Status |
 | :--- | :--- | :--- | :--- | :--- |
@@ -62,11 +82,17 @@ To run the student test suite:  ./run_tests
 | Isolated building `G`, start at `G` (DFS) | `depthFirstOrder(modifiedCampus, G)` | `G` (`{6}`) | `G` (`{6}`) | Pass |
 
 ## Analysis Questions
-1. Why does C remain ahead of D after BFS processes B? How does this affect the parent of E?
-  A. After BFS processes B, it processes the next adjacent node to parent node A, which is C. Only after all nodes adjacent to A are processed, (B and C) does BFS move on to nodes adjacent to B. Because C is processed before D, BFS will visit nodes adjacent to C first.
-2. What does the DFS call for C do when it finds both neighbors marked? Which call resumes on the original map?
-3. Give the time and auxiliary space bounds for your BFS and DFS, using V for vertices and E for edges. Account for visited state, the queue or recursive stack, and the returned vector.
+### 1. Why does C remain ahead of D after BFS processes B? How does this affect the parent of E?
+When A is popped, it enqueues its unvisited neighbors in ascending order (B, then C), so the queue holds [B, C]. When B is popped next, its unvisited neighbor D is pushed to the back of the FIFO queue, leaving the queue as [C, D]. Because C entered the queue earlier, it stays ahead of D. Since C is dequeued before D, BFS explores C's neighbors first. C discovers E while E is still unvisited, marks E as visited, and records C as E's parent. When D is later dequeued and inspects E, E is already marked visited, so D ignores E and does not overwrite its parent—ensuring the shortest 2-walkway route (A -> C -> E) is preserved rather than the 3-walkway route (A -> B -> D -> E).
 
+### 2. What does the DFS call for C do when it finds both neighbors marked? Which call resumes on the original map?
+C's adjacency list is [A, E]. By the time DFS reaches C (via A -> B -> D -> E -> C), both A and E are already marked true in visited. The for loop inside dfsHelper for C checks both neighbors, skips both because !visited[neighbor] is false, reaches the end of the function without making any further recursive calls, and returns (unwinds) from the call stack.
+
+### 3. Give the time and auxiliary space bounds for your BFS and DFS, using V for vertices and E for edges. Account for visited state, the queue or recursive stack, and the returned vector.
+BFS Time Complexity: Initializing visited and parent takes O(V) time. Each reachable vertex is enqueued and dequeued at most once taking O(V), and each undirected edge is inspected at most twice, once from each endpoint taking O(E). Reconstructing and reversing path takes at most O(V).
+BFS Auxiliary Space Complexity: visited state of size V takes O(V). parent record of size V takes O(V). The Queue holds at most V vertices at any time, takes O(V). The returned path vector contains at most V vertices (a simple path has at most (V-1) edges), takes O(V). Combining all auxiliary structures gives O(V).
+DFS Time Complexity: Initializing visited takes O(V) time. dfsHelper is called at most once per reachable vertex, taking O(V), and inside those calls, the loop iterates over each vertex's adjacency list once, checking each undirected edge at most twice, taking O(E).
+DFS Auxiliary Space Complexity: visited state of size V takes O(V). The recursive call stack, in worst case, reaches a depth of V, taking O(V). The returned order vector stores at most V reachable vertices, taking O(V). Combining all auxiliary structures gives O(V) auxiliary space.
 
 ## AI Use
-The functions in TreeNode.cpp were first written using the examples in canvas. The AI Gemini was used to check the work for any logic bugs or inconsistencies. Gemini also helped format main.cpp output and write student_tests.cpp, using assert() to test the conditions of the trees. It was mainly used to reinforce my understanding of the recursive helper functions needed in TreeNode.cpp.
+Gemini was used to troubleshoot local compiler flag errors in VS Code, verify BFS/DFS traversal traces and complexity bounds, and structure the `README.md` documentation tables. All generated code and explanations were reviewed, compiled, and tested locally against the required campus scenarios to ensure accuracy.
