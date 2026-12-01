@@ -6,7 +6,7 @@ Hana Sapunxhiu
 ## Design
 
 ### Initial Plan
-To turn a pair into two neighbor entries, each edge `{u, v}` will be added in both directions. `v` is pushed into `graph[u]` and `u` into `graph[v]`, followed by sorting and removing any duplicates. This will be done using `buildGraph`. Unvisited `Vertex` IDs will go into the BFS queue using `shortestPathBFS` by checking each neighbor of the current vertex in ascending order and pushing newly discovered nodes to the back of `std::queue<Vertex>`. When a parent is recorded, `parent[neighbor] = current` will save upon first discovery right as the neighbor is marked visited using the `parent` vector in `shortestPathBFS`. The DFS call returns to the previous caller (the parent vertex's recursive frame on the call stack) when a branch ends, resuming that parent's loop at its next unvisited neighbor inside `depthFirstOrder` (via `dfsHelper`).
+To turn a pair into two neighbor entries, I'll use `buildGraph` to add each edge `{u, v}` to the adjacency list from both directions (`v` should be pushed into `graph[u]` and `u` into `graph[v]`), then the function should sort each vertex's neighbor list in ascending ID order and remove duplicates. Unvisited `Vertex` IDs should go into the BFS queue using `shortestPathBFS` by checking each neighbor of the current vertex in ascending order and pushing newly discovered nodes to the back of the queue. When a parent is recorded, `shortestPathBFS` should save the discovering vertex (`current`) into `parent[neighbor]` upon first discovery. Saving which vertex was visited before the new node allows the program to trace the shortest path backward from goal to start once the search finishes. The DFS call should return to the previous caller (the parent vertex's recursive frame on the call stack) when a branch ends, resuming that parent's loop at its next unvisited neighbor inside `depthFirstOrder` (via `dfsHelper`).
 
 ### Predictions & Traces
 **Campus Adjacency List (`A=0, B=1, C=2, D=3, E=4, F=5`):**
@@ -89,10 +89,14 @@ When A is popped, it enqueues its unvisited neighbors in ascending order (B, the
 C's adjacency list is [A, E]. By the time DFS reaches C (via A -> B -> D -> E -> C), both A and E are already marked true in visited. The for loop inside dfsHelper for C checks both neighbors, skips both because !visited[neighbor] is false, reaches the end of the function without making any further recursive calls, and returns (unwinds) from the call stack.
 
 ### 3. Give the time and auxiliary space bounds for your BFS and DFS, using V for vertices and E for edges. Account for visited state, the queue or recursive stack, and the returned vector.
-BFS Time Complexity: Initializing visited and parent takes O(V) time. Each reachable vertex is enqueued and dequeued at most once taking O(V), and each undirected edge is inspected at most twice, once from each endpoint taking O(E). Reconstructing and reversing path takes at most O(V).
-BFS Auxiliary Space Complexity: visited state of size V takes O(V). parent record of size V takes O(V). The Queue holds at most V vertices at any time, takes O(V). The returned path vector contains at most V vertices (a simple path has at most (V-1) edges), takes O(V). Combining all auxiliary structures gives O(V).
-DFS Time Complexity: Initializing visited takes O(V) time. dfsHelper is called at most once per reachable vertex, taking O(V), and inside those calls, the loop iterates over each vertex's adjacency list once, checking each undirected edge at most twice, taking O(E).
-DFS Auxiliary Space Complexity: visited state of size V takes O(V). The recursive call stack, in worst case, reaches a depth of V, taking O(V). The returned order vector stores at most V reachable vertices, taking O(V). Combining all auxiliary structures gives O(V) auxiliary space.
+#### BFS Time Complexity:
+Initializing visited and parent takes O(V) time. Each reachable vertex is enqueued and dequeued at most once taking O(V), and each undirected edge is inspected at most twice, once from each endpoint taking O(E). Reconstructing and reversing path takes at most O(V).
+#### BFS Auxiliary Space Complexity:
+The visited state of size V takes O(V). parent record of size V takes O(V). The Queue holds at most V vertices at any time, takes O(V). The returned path vector contains at most V vertices (a simple path has at most (V-1) edges), takes O(V). Combining all auxiliary structures gives O(V).
+#### DFS Time Complexity:
+Initializing visited takes O(V) time. dfsHelper is called at most once per reachable vertex, taking O(V), and inside those calls, the loop iterates over each vertex's adjacency list once, checking each undirected edge at most twice, taking O(E).
+#### DFS Auxiliary Space Complexity:
+The visited state of size V takes O(V). The recursive call stack, in worst case, reaches a depth of V, taking O(V). The returned order vector stores at most V reachable vertices, taking O(V). Combining all auxiliary structures gives O(V) auxiliary space.
 
 ## AI Use
 Gemini was used to troubleshoot local compiler flag errors in VS Code, verify BFS/DFS traversal traces and complexity bounds, and structure the `README.md` documentation tables. All generated code and explanations were reviewed, compiled, and tested locally against the required campus scenarios to ensure accuracy.
